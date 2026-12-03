@@ -60,8 +60,9 @@ def test_trailing_slash_is_accepted(client):
 
 def test_oversized_body_is_rejected_with_413():
     from app import create_app
-    app = create_app({"APP_ENV": "test", "LOG_LEVEL": "WARNING", "MAX_BODY_BYTES": "100"})
-    r = app.test_client().post("/students", json={"name": "x" * 500, "email": "a@b.co"})
+    from tests.conftest import base_settings
+    app = create_app(base_settings(MAX_BODY_BYTES="100"))
+    r = app.test_client().post("/auth/login", json={"email": "a@b.co", "password": "x" * 500})
     assert_problem(r, 413, "request-entity-too-large")
 
 

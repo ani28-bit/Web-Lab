@@ -7,9 +7,10 @@ log = logging.getLogger(__name__)
 
 
 class StudentService:
-    def __init__(self, students, enrollments):
+    def __init__(self, students, enrollments, users):
         self.students = students
         self.enrollments = enrollments
+        self.users = users
 
     def create_student(self, name, email):
         self._ensure_email_free(email)
@@ -38,6 +39,7 @@ class StudentService:
         self.get_student(student_id)
         if self.enrollments.count_for_student(student_id) > 0:
             raise Conflict("Student has active enrollments; drop them first")
+        self.users.delete_by_student_id(student_id)  # the login of this profile goes too
         self.students.delete(student_id)
         log.info("student deleted id=%s", student_id)
 

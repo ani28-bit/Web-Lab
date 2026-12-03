@@ -1,7 +1,9 @@
 from flask import Blueprint, current_app, jsonify, request
 
+from app.domain.user import ADMIN
 from app.routes.helpers import created, json_body, no_content
 from app.schemas import parse_course
+from app.security.http import login_required, roles_required
 
 bp = Blueprint("courses", __name__, url_prefix="/courses")
 
@@ -18,6 +20,7 @@ def _view(c):
 
 
 @bp.post("")
+@roles_required(ADMIN)
 def create_course():
     data = parse_course(json_body())
     course = _service().create_course(**data)
@@ -25,6 +28,7 @@ def create_course():
 
 
 @bp.get("")
+@login_required
 def list_courses():
     only_available = request.args.get("available", "").lower() == "true"
     items = [_view(c) for c in _service().list_courses(only_available)]
@@ -32,17 +36,20 @@ def list_courses():
 
 
 @bp.get("/<int:course_id>")
+@login_required
 def get_course(course_id):
     return jsonify(_view(_service().get_course(course_id)))
 
 
 @bp.put("/<int:course_id>")
+@roles_required(ADMIN)
 def update_course(course_id):
     data = parse_course(json_body())
     return jsonify(_view(_service().update_course(course_id, **data)))
 
 
 @bp.delete("/<int:course_id>")
+@roles_required(ADMIN)
 def delete_course(course_id):
     _service().delete_course(course_id)
     return no_content()

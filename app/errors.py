@@ -28,3 +28,17 @@ class Conflict(AppError):
     status = 409
     title = "Request conflicts with current state"
     code = "conflict"
+
+
+class Unauthorized(AppError):
+    """No valid credentials (401). The client should log in again."""
+    status = 401
+    title = "Authentication required"
+    code = "unauthorized"
+
+
+class Forbidden(AppError):
+    """Logged in, but not allowed to do this (403)."""
+    status = 403
+    title = "Forbidden"
+    code = "forbidden"

@@ -20,6 +20,7 @@ def register_request_hooks(app):
     def finish_request(response):
         response.headers["X-Request-ID"] = g.request_id
         response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Cache-Control"] = "no-store"
         http_log.info("%s %s -> %s [%s]", request.method, request.path,
                       response.status_code, g.request_id)
         return response

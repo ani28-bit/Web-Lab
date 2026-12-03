@@ -22,6 +22,8 @@ def problem(status, title, detail, code, errors=None):
     response = jsonify(body)
     response.status_code = status
     response.mimetype = "application/problem+json"
+    if status == 401:
+        response.headers["WWW-Authenticate"] = 'Bearer realm="enrollment-api"'
     return response
 
 

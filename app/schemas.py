@@ -40,6 +40,24 @@ class _Fields:
             return self._fail(field, pattern_message)
         self.clean[field] = value
 
+    def password(self, field, check_strength):
+        """Passwords are never trimmed or changed; only length (and strength on register)."""
+        value = self.payload.get(field)
+        if value is None:
+            return self._fail(field, "is required")
+        if not isinstance(value, str):
+            return self._fail(field, "must be a string")
+        if not value:
+            return self._fail(field, "must not be empty")
+        if len(value) > 128:
+            return self._fail(field, "must be at most 128 characters")
+        if check_strength:
+            if len(value) < 8:
+                return self._fail(field, "must be at least 8 characters")
+            if not (any(c.isalpha() for c in value) and any(c.isdigit() for c in value)):
+                return self._fail(field, "must contain at least one letter and one digit")
+        self.clean[field] = value
+
     def integer(self, field, minimum, source=None):
         source = self.payload if source is None else source
         value = source.get(field)
@@ -100,3 +118,24 @@ def parse_enrollment_filters(args):
     if errors:
         raise ValidationFailed("One or more query parameters are invalid", errors)
     return clean
+
+
+def parse_register(payload):
+    f = _Fields(payload)
+    f.text("name", 100)
+    f.text("email", 254, _EMAIL, "must be a valid email address", transform=str.lower)
+    f.password("password", check_strength=True)
+    return f.done()  # a "role" field, if sent, is simply ignored
+
+
+def parse_login(payload):
+    f = _Fields(payload)
+    f.text("email", 254, transform=str.lower)
+    f.password("password", check_strength=False)
+    return f.done()
+
+
+def parse_refresh(payload):
+    f = _Fields(payload)
+    f.text("refreshToken", 4096)
+    return f.done()

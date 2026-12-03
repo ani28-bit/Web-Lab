@@ -1,3 +1,5 @@
+"""Shared in-memory storage. Rows are copied in and out, so a change only
+persists when the service calls save(): the same contract a SQL repository has."""
 from dataclasses import replace
 
 
