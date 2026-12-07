@@ -25,11 +25,12 @@ python run.py
 
 ## Test (replaces manual Postman checking)
 ```bash
-pytest            # 102 tests, about 1-2 seconds
+pytest            # about 1-2 seconds
 pytest -v         # list every test name
 ```
 | File | What it checks |
 |---|---|
+| `test_auth_api.py` | Registration email verification, password recovery, one-time tokens, and validation |
 | `test_students_api.py`, `test_courses_api.py`, `test_enrollments_api.py` | Integration tests: every endpoint through the real Flask app, with success and failure cases, status codes, `Location`, error body, side effects on seats |
 | `test_lifecycle.py` | One scripted create, read, update, enroll, fail, drop, delete run (a Postman "collection run") |
 | `test_live_http.py` | Starts a real server on a free port and calls it over HTTP with urllib |
@@ -51,6 +52,11 @@ pytest -v         # list every test name
 | `POST /enrollments` `{studentId,courseId}` | 201 + `Location` | 422, 404, 409 full / duplicate |
 | `GET /enrollments[?studentId=&courseId=]`, `GET /enrollments/{id}` | 200 | 422, 404 |
 | `DELETE /enrollments/{id}` (drop, frees the seat) | 204 | 404 |
+| `POST /auth/register` `{name,email,password}` | 202; sends email verification code | 422, 409, 503 |
+| `POST /auth/verify-email` `{email,code}` | 200 | 401, 422 |
+| `POST /auth/resend-verification` `{email}` | 202 | 422, 503 |
+| `POST /auth/forgot-password` `{email}` | 202; sends a one-time reset token if the account exists | 422, 503 |
+| `POST /auth/reset-password` `{email,token,newPassword}` | 200 | 401, 422 |
 | `GET /health` | 200 | |
 
 Errors are RFC 9457 `application/problem+json`:
@@ -74,13 +80,13 @@ curl -i -X POST http://localhost:5000/enrollments -H "Content-Type: application/
 ```
 
 ## Configuration
-Environment variables (see `.env.example`): `APP_ENV`, `LOG_LEVEL`, `MAX_SEATS`, `MAX_BODY_BYTES`, `PORT`. Invalid values stop the app at startup. `.env` is git-ignored.
+Environment variables (see `.env.example`): `APP_ENV`, `LOG_LEVEL`, `MAX_SEATS`, `MAX_BODY_BYTES`, `PORT`, `SECRET_KEY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_USE_TLS`, and `EMAIL_FROM_ADDRESS`. Configure SMTP and a sender address to deliver verification/reset emails; delivery failures are returned as 503 responses. Production requires an explicit `SECRET_KEY`.
 
 ## Dependencies
 `requirements.txt` (direct, pinned), `requirements-dev.txt` (adds pytest), `requirements.lock` (full `pip freeze`). Audit with `pip install pip-audit && pip-audit -r requirements.txt`.
 
 ## Security choices
-Allow-listed input fields (no mass assignment), validated and size-limited bodies, request IDs sanitised, no personal data in logs, no stack traces to clients, debug mode off, `nosniff` header. Not included (out of scope): authentication and authorization.
+Allow-listed input fields (no mass assignment), validated and size-limited bodies, request IDs sanitised, no personal data in logs, no stack traces to clients, debug mode off, `nosniff` header. Registration codes expire after 10 minutes and allow five attempts; password reset tokens expire after 30 minutes and are single-use. Passwords are hashed before storage, and unverified registrations are omitted from student reads. Authentication state and student data are in memory and reset on restart; use persistent storage before production deployment. Login and authorization for the existing student/course API are not included.
 
 ## Limits
 Data lives in memory and resets on restart; single process only. Swap `app/repositories/` for a database (see `docs/ARCHITECTURE.md`, which also maps every file to its layer).

@@ -16,6 +16,8 @@
 to the client, while the full exception traceback is logged
 on the server.
 - Services receive repositories (and `max_seats`) through their constructors.
+- `AuthService` owns short-lived verification/reset state; `SMTPEmailSender` delivers messages from environment-configured SMTP settings.
+- Student and authentication state currently use the in-memory repository, so verification codes and reset tokens do not survive a restart.
 
 ## Request walk-through: `POST /enrollments`
 1. `middleware.assign_request_id` sets the request ID.

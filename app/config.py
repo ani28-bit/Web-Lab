@@ -1,6 +1,7 @@
 """Settings come from environment variables. Bad values fail at startup."""
 import logging
 import os
+import secrets
 
 
 class ConfigError(Exception):
@@ -35,3 +36,18 @@ class Config:
 
         self.MAX_SEATS = _positive_int(source, "MAX_SEATS", 200)
         self.MAX_BODY_BYTES = _positive_int(source, "MAX_BODY_BYTES", 16384)
+        self.SECRET_KEY = source.get("SECRET_KEY", "")
+        if not self.SECRET_KEY:
+            if self.APP_ENV == "production":
+                raise ConfigError("SECRET_KEY must be configured in production")
+            self.SECRET_KEY = secrets.token_hex(32)
+
+        self.SMTP_HOST = source.get("SMTP_HOST", "")
+        self.SMTP_PORT = _positive_int(source, "SMTP_PORT", 587)
+        self.SMTP_USERNAME = source.get("SMTP_USERNAME", "")
+        self.SMTP_PASSWORD = source.get("SMTP_PASSWORD", "")
+        self.EMAIL_FROM_ADDRESS = source.get("EMAIL_FROM_ADDRESS", "")
+        raw_tls = source.get("SMTP_USE_TLS", "true").lower()
+        if raw_tls not in ("true", "false"):
+            raise ConfigError("SMTP_USE_TLS must be true or false")
+        self.SMTP_USE_TLS = raw_tls == "true"

@@ -30,3 +30,8 @@ def test_overrides_beat_environment(monkeypatch):
 def test_bad_settings_fail_fast_at_startup(overrides):
     with pytest.raises(ConfigError):
         create_app(overrides)
+
+
+def test_production_requires_secret_key():
+    with pytest.raises(ConfigError, match="SECRET_KEY"):
+        Config({"APP_ENV": "production", "SECRET_KEY": ""})

@@ -19,12 +19,12 @@ class StudentService:
 
     def get_student(self, student_id):
         student = self.students.get(student_id)
-        if student is None:
+        if student is None or not student.is_verified:
             raise NotFound(f"Student {student_id} does not exist")
         return student
 
     def list_students(self):
-        return self.students.list()
+        return [student for student in self.students.list() if student.is_verified]
 
     def update_student(self, student_id, name, email):
         student = self.get_student(student_id)

@@ -24,6 +24,18 @@ class NotFound(AppError):
     code = "not_found"
 
 
+class Unauthorized(AppError):
+    status = 401
+    title = "Authentication failed"
+    code = "unauthorized"
+
+
+class ServiceUnavailable(AppError):
+    status = 503
+    title = "Service unavailable"
+    code = "service_unavailable"
+
+
 class Conflict(AppError):
     status = 409
     title = "Request conflicts with current state"

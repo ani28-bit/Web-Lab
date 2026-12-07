@@ -51,6 +51,18 @@ class _Fields:
             return self._fail(field, f"must be at least {minimum}")
         self.clean[field] = value
 
+    def password(self, field):
+        value = self.payload.get(field)
+        if value is None:
+            return self._fail(field, "is required")
+        if not isinstance(value, str):
+            return self._fail(field, "must be a string")
+        if len(value) < 8:
+            return self._fail(field, "must be at least 8 characters")
+        if len(value) > 128:
+            return self._fail(field, "must be at most 128 characters")
+        self.clean[field] = value
+
     def done(self):
         if self.errors:
             raise ValidationFailed("One or more fields are invalid", self.errors)
@@ -62,6 +74,37 @@ def parse_student(payload):
     f.text("name", 100)
     f.text("email", 254, _EMAIL, "must be a valid email address", transform=str.lower)
     return f.done()
+
+
+def parse_registration(payload):
+    f = _Fields(payload)
+    f.text("name", 100)
+    f.text("email", 254, _EMAIL, "must be a valid email address", transform=str.lower)
+    f.password("password")
+    return f.done()
+
+
+def parse_email(payload):
+    f = _Fields(payload)
+    f.text("email", 254, _EMAIL, "must be a valid email address", transform=str.lower)
+    return f.done()
+
+
+def parse_email_verification(payload):
+    f = _Fields(payload)
+    f.text("email", 254, _EMAIL, "must be a valid email address", transform=str.lower)
+    f.text("code", 6, re.compile(r"^\d{6}$"), "must be a 6-digit code")
+    return f.done()
+
+
+def parse_password_reset(payload):
+    f = _Fields(payload)
+    f.text("email", 254, _EMAIL, "must be a valid email address", transform=str.lower)
+    f.text("token", 128)
+    f.password("newPassword")
+    clean = f.done()
+    clean["new_password"] = clean.pop("newPassword")
+    return clean
 
 
 def parse_course(payload):
