@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in - Course Enrollment API</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f3f4f6; margin: 0; display: grid; min-height: 100vh; place-items: center; }
+    main { background: #fff; padding: 2rem; border-radius: 12px; width: min(26rem, 92vw); box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+    h1 { font-size: 1.25rem; margin-top: 0; }
+    label { display: block; margin-top: 1rem; font-size: .9rem; }
+    input[type=email], input[type=password] { width: 100%; box-sizing: border-box; padding: .6rem; margin-top: .25rem; border: 1px solid #9ca3af; border-radius: 6px; }
+    ul { padding-left: 1.2rem; }
+    .error { background: #fee2e2; color: #991b1b; padding: .6rem; border-radius: 6px; }
+    .buttons { display: flex; gap: .75rem; margin-top: 1.5rem; }
+    button { flex: 1; padding: .7rem; border-radius: 6px; border: 0; font-size: 1rem; cursor: pointer; }
+    button[value=approve] { background: #2563eb; color: #fff; }
+    button[value=deny] { background: #e5e7eb; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>{{ client_name }} wants access to your account</h1>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <p>It is asking to:</p>
+  <ul>
+    {% for scope, description in scopes %}<li>{{ description }} <small>({{ scope }})</small></li>{% endfor %}
+  </ul>
+  <form method="post" action="/oauth/authorize">
+    <input type="hidden" name="request_token" value="{{ request_token }}">
+    <label>Email <input type="email" name="email" autocomplete="username" required></label>
+    <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+    <div class="buttons">
+      <button type="submit" name="action" value="deny" formnovalidate>Deny</button>
+      <button type="submit" name="action" value="approve">Sign in and allow</button>
+    </div>
+  </form>
+</main>
+</body>
+</html>
